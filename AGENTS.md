@@ -14,6 +14,7 @@
 - **Runtime / Stack:** Node.js `>=22.12.0` (`drawio-desktop/package.json` `engines`; dev box runs v24), Electron ^44.9 + vendored draw.io Desktop core (mxGraph) + Next.js 16.1.6 static export (`@xyflow/react` ^12, Zustand ^5, mermaid ^11.12). `npm` in `drawio-desktop/`, `pnpm` in `mermaid-visual-editor/`.
 - **Target OS / Build Output:** Windows x64 — `MermaidApp-draw.io-v<version>-Portable.exe` and `MermaidApp-draw.io-v<version>-Setup.exe` (NSIS, per-user, no admin).
 - **Shared Libraries & Local Ports:** No `%LOCALAPPDATA%\SharedLibraries` assets; binds no local port. Sibling integrations (opt-in): `RAG Manager :27130`, `Obsidian Agent Manager :27125`, `DeepTutor :8001`, `AnkiConnect :8765`, `CLIProxyAPI :8317`, `Ollama :11434`.
+- **Integrates With:** `GaussBoard`, `RAG Manager` (`:27130`), `Obsidian Agent Manager` (`:27125`), `DeepTutor` (`:8001`), `AnkiConnect` (`:8765`), `cli-anything-drawio`, `@contract :: pentagram-interop` (`@pc-manager/contracts/pentagram-interop.md`, `@pc-manager/initiatives/pentagram-rag-completion.md`)
 
 ## 3. Verification & Build Commands
 - **Format & Lint (`mermaid-visual-editor`):** `cd mermaid-visual-editor && npx eslint .`
@@ -30,7 +31,7 @@
 - `drawio-desktop/` — Electron host (`src/main/electron.js`, `src/main/mermaid-ipc.js`, IPC + blessed-path security) and vendored draw.io webapp (`drawio/`). Custom plugin: `drawio/src/main/webapp/plugins/mermaid-visual-editor.js`.
 - `mermaid-visual-editor/` — Next.js + React Flow editor source; built into `out/` then bundled into the webapp.
 - `scripts/` — `sync-visual-editor.cjs`, `check-upstream.cjs`, `verify-ipc-integration.mjs`, `verify-packaged-exe.mjs`, `validate-repo.py`, `report-ci-failure.py`.
-- `docs/` — Plain Markdown documentation (`PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`, `modules/`).
+- `docs/` — Plain Markdown documentation (`PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`, `modules/implementation-plan.md`, `modules/release-pipeline.md`, `modules/upstream-tracking.md`).
 - `preview/` — On-demand HTML visual previews (`preview/VISUAL_GUIDE.html`; HTML never lives inside `docs/`).
 
 ## 5. Critical Trap Warnings

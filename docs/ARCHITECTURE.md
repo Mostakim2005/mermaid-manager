@@ -48,9 +48,9 @@ flowchart TB
 ### Plugin Injection Lifecycle
 The whole studio injects as a single webapp plugin that draw.io loads after its async bootstrap, guarded by a window-global flag so palettes and buttons register exactly once.
 * **How It Works (Plain English):** `ElectronApp.js` calls the plugin right after `App.initPluginCallback()`; the plugin guards with `window.__mermaidStudioPluginInitialized` and stamps `ui.sidebar._customMermaidPalettesAdded` before adding palette functions.
-* **Code Anchors (Grep Targets):**
-  * `drawio-desktop/drawio/src/main/webapp/plugins/mermaid-visual-editor.js` -> `initMermaidStudioPlugin`, `window.__mermaidStudioPluginInitialized`
-  * `drawio-desktop/drawio/src/main/webapp/js/diagramly/ElectronApp.js` -> mxscript injection after `App.initPluginCallback()`
+* **Code Anchors:**
+  * `drawio-desktop/drawio/src/main/webapp/plugins/mermaid-visual-editor.js :: initMermaidStudioPlugin`
+  * `drawio-desktop/drawio/src/main/webapp/js/diagramly/ElectronApp.js :: initPluginCallback`
 
 ### Two Way PostMessage Bridge
 The React editor lives in an iframe and talks to the plugin through four message types so the canvas and the Mermaid text never drift apart.
@@ -72,9 +72,10 @@ sequenceDiagram
     P->>U: draw.io cells on canvas
 ```
 
-* **Code Anchors (Grep Targets):**
-  * `drawio-desktop/drawio/src/main/webapp/plugins/mermaid-visual-editor.js` -> `openVisualMermaidEditor`, `applyMermaidToCanvas`, `window.addEventListener('message')`
-  * `mermaid-visual-editor/app/page.tsx` -> `handleMessage`
+* **Code Anchors:**
+  * `drawio-desktop/drawio/src/main/webapp/plugins/mermaid-visual-editor.js :: openVisualMermaidEditor`
+  * `drawio-desktop/drawio/src/main/webapp/plugins/mermaid-visual-editor.js :: applyMermaidToCanvas`
+  * `mermaid-visual-editor/app/page.tsx :: handleMessage`
 
 ### Blessed Path IPC Disk Access
 The hub's disk powers go through five main-process actions that only trust folders the user picked in the native dialog, re-deriving every child path safely on the trusted side.
@@ -98,24 +99,37 @@ sequenceDiagram
     M-->>H: Mermaid source
 ```
 
-* **Code Anchors (Grep Targets):**
-  * `drawio-desktop/src/main/mermaid-ipc.js` -> `reqMermaidName`, `assertMermaidReadExt`, `assertMermaidWriteExt`, `assertMermaidWriteSize`, `resolveNextAssetRedirect`
-  * `drawio-desktop/src/main/electron.js` -> `mermaidAuthFolder`, `mermaidContainedChild`, `mermaidMakeFolder`, `showOpenDialog`, `assertWritablePath`, `assertReadablePath`
-  * `drawio-desktop/drawio/src/main/webapp/plugins/mermaid-visual-editor.js` -> `ipcRequest`, `pickDiskFolder`, `scanDiskFolder`, `saveDiagramToFolder`, `deleteDiagramFromHub`
+* **Code Anchors:**
+  * `drawio-desktop/src/main/mermaid-ipc.js :: reqMermaidName`
+  * `drawio-desktop/src/main/mermaid-ipc.js :: assertMermaidReadExt`
+  * `drawio-desktop/src/main/mermaid-ipc.js :: assertMermaidWriteExt`
+  * `drawio-desktop/src/main/mermaid-ipc.js :: assertMermaidWriteSize`
+  * `drawio-desktop/src/main/mermaid-ipc.js :: resolveNextAssetRedirect`
+  * `drawio-desktop/src/main/electron.js :: mermaidAuthFolder`
+  * `drawio-desktop/src/main/electron.js :: mermaidContainedChild`
+  * `drawio-desktop/src/main/electron.js :: mermaidMakeFolder`
+  * `drawio-desktop/src/main/electron.js :: assertWritablePath`
+  * `drawio-desktop/src/main/electron.js :: assertReadablePath`
+  * `drawio-desktop/drawio/src/main/webapp/plugins/mermaid-visual-editor.js :: pickDiskFolder`
+  * `drawio-desktop/drawio/src/main/webapp/plugins/mermaid-visual-editor.js :: scanDiskFolder`
+  * `drawio-desktop/drawio/src/main/webapp/plugins/mermaid-visual-editor.js :: saveDiagramToFolder`
+  * `drawio-desktop/drawio/src/main/webapp/plugins/mermaid-visual-editor.js :: deleteDiagramFromHub`
 
 ### Contrast Safe SVG Pipeline
 Every SVG the studio previews has its `light-dark()` pairs resolved with paren-aware parsing and its `color-scheme` pinned, so OS dark mode can never invert text on a light canvas.
 * **How It Works (Plain English):** draw.io emits `fill: light-dark(a, b)` with commas inside `rgb(...)`. A naive comma split mangles them. `splitLightDarkArgs` walks the args with parenthesis depth, picks the value for the canvas being drawn on, and rewrites `color-scheme` to match.
-* **Code Anchors (Grep Targets):**
-  * `drawio-desktop/drawio/src/main/webapp/plugins/mermaid-visual-editor.js` -> `resolveLightDarkCss`, `splitLightDarkArgs`, `isDarkMode`
+* **Code Anchors:**
+  * `drawio-desktop/drawio/src/main/webapp/plugins/mermaid-visual-editor.js :: resolveLightDarkCss`
+  * `drawio-desktop/drawio/src/main/webapp/plugins/mermaid-visual-editor.js :: splitLightDarkArgs`
+  * `drawio-desktop/drawio/src/main/webapp/plugins/mermaid-visual-editor.js :: isDarkMode`
 
 ### Visual Editor Bundle Sync
 A sync script builds the Next.js editor and atomically swaps it into the webapp, keeping absolute `/_next/` URLs so the Turbopack runtime can still find its chunks over `file://`.
 * **How It Works (Plain English):** Build → verify every referenced chunk exists on disk → stage a fresh copy → swap the directory in one rename → re-check for stale chunks. `electron.js` redirects valid `/_next/static/*` requests into the bundled folder via `resolveNextAssetRedirect` and cancels malformed/traversal requests.
-* **Code Anchors (Grep Targets):**
-  * `scripts/sync-visual-editor.cjs` -> build pipeline + `fs.renameSync` swap
-  * `drawio-desktop/src/main/electron.js` -> `onBeforeRequest` `/_next/` redirect
-  * `drawio-desktop/src/main/mermaid-ipc.js` -> `resolveNextAssetRedirect`
+* **Code Anchors:**
+  * `drawio-desktop/src/main/electron.js :: onBeforeRequest`
+  * `drawio-desktop/src/main/mermaid-ipc.js :: resolveNextAssetRedirect`
+  * `scripts/sync-visual-editor.cjs` (atomic `fs.renameSync` swap)
 
 ## 4. Verification & Health Checks
 
@@ -156,10 +170,10 @@ flowchart LR
     SETUP --> REL
 ```
 
-* **Code Anchors (Grep Targets):**
-  * `.github/workflows/build.yml` -> `Work out the release version`, `Stamp the release version into package.json`, `Publish GitHub Release`
-  * `drawio-desktop/electron-builder-win.json` -> `win.target` (`portable`, `nsis`), `nsis.artifactName`
-  * `drawio-desktop/sync.cjs` -> `disableUpdate` writer
+* **Code Anchors:**
+  * `drawio-desktop/sync.cjs :: disableUpdate`
+  * `drawio-desktop/electron-builder-win.json` (`win.target`, `nsis.artifactName`)
+  * `.github/workflows/build.yml` (`build-portable`)
 
 ## 6. Recipes: How to Add New Things Safely
 
@@ -198,7 +212,6 @@ node scripts/check-upstream.cjs
    git diff <COMMIT_HASH>^! | git apply --directory=drawio-desktop/
    ```
 
-3. **Subtree merge an entire upstream release branch:**
-   ```bash
-   git merge -s recursive -X subtree=drawio-desktop/ upstream-drawio/dev
-   ```
+## 8. Productizable Interop Standard & Ecosystem Contracts
+* **Planned Pentagram & RAG Bridges:** See [implementation-plan.md](modules/implementation-plan.md) for `.mmd` round-trip save-back (`GaussBoard`), `mermaid-manager://` URI registration, `ecosystem-bridge.cjs`, and `RAG Manager` (`:27130`) / `Obsidian` (`:27125`) / `AnkiConnect` (`:8765`) / `DeepTutor` (`:8001`) integrations.
+* **Cross-Repo Contract Links:** `@contract :: pentagram-interop`, `@contract :: discovery-and-security`, `@contract :: topology-and-ports` (`@pc-manager/contracts/pentagram-interop.md`, `@pc-manager/initiatives/pentagram-rag-completion.md`).
