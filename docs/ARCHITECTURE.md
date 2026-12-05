@@ -1,5 +1,5 @@
 # System Architecture (`ARCHITECTURE.md`)
-> **1-Line Summary:** Plain-English visual map of how the app works, why we chose each tool, and step-by-step recipes for adding new features.
+> Plain-English visual map of how the app works, why we chose each tool, and step-by-step recipes for adding new features.
 
 ## 1. High-Level Visual System Map
 
@@ -45,15 +45,15 @@ flowchart TB
 
 ## 3. Core Subsystems & Engineering Tricks
 
-### [SUBSYSTEM: Plugin Injection Lifecycle] | Aliases: plugin loading, idempotent registration, duplicate palettes
-> **1-Line Summary:** The whole studio injects as a single webapp plugin that draw.io loads after its async bootstrap, guarded by a window-global flag so palettes and buttons register exactly once.
+### Plugin Injection Lifecycle
+The whole studio injects as a single webapp plugin that draw.io loads after its async bootstrap, guarded by a window-global flag so palettes and buttons register exactly once.
 * **How It Works (Plain English):** `ElectronApp.js` calls the plugin right after `App.initPluginCallback()`; the plugin guards with `window.__mermaidStudioPluginInitialized` and stamps `ui.sidebar._customMermaidPalettesAdded` before adding palette functions.
 * **Code Anchors (Grep Targets):**
   * `drawio-desktop/drawio/src/main/webapp/plugins/mermaid-visual-editor.js` -> `initMermaidStudioPlugin`, `window.__mermaidStudioPluginInitialized`
   * `drawio-desktop/drawio/src/main/webapp/js/diagramly/ElectronApp.js` -> mxscript injection after `App.initPluginCallback()`
 
-### [SUBSYSTEM: Two-Way PostMessage Bridge] | Aliases: LOAD_MERMAID, GET_MERMAID, MERMAID_SYNC, iframe bridge
-> **1-Line Summary:** The React editor lives in an iframe and talks to the plugin through four message types so the canvas and the Mermaid text never drift apart.
+### Two Way PostMessage Bridge
+The React editor lives in an iframe and talks to the plugin through four message types so the canvas and the Mermaid text never drift apart.
 * **How It Works (Plain English):** `MERMAID_EDITOR_READY` → parent pushes selected cell code with `LOAD_MERMAID`; user edits; `GET_MERMAID` asks the editor to reply with `MERMAID_SYNC`; `Apply to Draw.io Canvas` converts the text into real mxCells.
 * **Data Flow Diagram:**
 
@@ -76,8 +76,8 @@ sequenceDiagram
   * `drawio-desktop/drawio/src/main/webapp/plugins/mermaid-visual-editor.js` -> `openVisualMermaidEditor`, `applyMermaidToCanvas`, `window.addEventListener('message')`
   * `mermaid-visual-editor/app/page.tsx` -> `handleMessage`
 
-### [SUBSYSTEM: Blessed-Path IPC Disk Access] | Aliases: folder authorization, mermaid IPC, file security
-> **1-Line Summary:** The hub's disk powers go through five main-process actions that only trust folders the user picked in the native dialog, re-deriving every child path safely on the trusted side.
+### Blessed Path IPC Disk Access
+The hub's disk powers go through five main-process actions that only trust folders the user picked in the native dialog, re-deriving every child path safely on the trusted side.
 * **How It Works (Plain English):** `showOpenDialog` blesses the picked folder (persisted in `%APPDATA%\draw.io\config.json` under `blessedPaths`). Each IPC call (`mermaidListFolder`, `mermaidReadFile`, `mermaidWriteFile`, `mermaidDeleteFile`, `mermaidMakeFolder`) re-checks the blessing with native realpaths, sanitizes the child name (no `..`, no separators, no Windows device names including multi-dot variants), keeps it inside the folder, and enforces UTF-8 byte-length caps (5 MB) plus strict read/write/delete extension allow-lists.
 * **Data Flow Diagram:**
 
@@ -103,14 +103,14 @@ sequenceDiagram
   * `drawio-desktop/src/main/electron.js` -> `mermaidAuthFolder`, `mermaidContainedChild`, `mermaidMakeFolder`, `showOpenDialog`, `assertWritablePath`, `assertReadablePath`
   * `drawio-desktop/drawio/src/main/webapp/plugins/mermaid-visual-editor.js` -> `ipcRequest`, `pickDiskFolder`, `scanDiskFolder`, `saveDiagramToFolder`, `deleteDiagramFromHub`
 
-### [SUBSYSTEM: Contrast-Safe SVG Pipeline] | Aliases: light-dark, contrast inversion, dark mode text
-> **1-Line Summary:** Every SVG the studio previews has its `light-dark()` pairs resolved with paren-aware parsing and its `color-scheme` pinned, so OS dark mode can never invert text on a light canvas.
+### Contrast Safe SVG Pipeline
+Every SVG the studio previews has its `light-dark()` pairs resolved with paren-aware parsing and its `color-scheme` pinned, so OS dark mode can never invert text on a light canvas.
 * **How It Works (Plain English):** draw.io emits `fill: light-dark(a, b)` with commas inside `rgb(...)`. A naive comma split mangles them. `splitLightDarkArgs` walks the args with parenthesis depth, picks the value for the canvas being drawn on, and rewrites `color-scheme` to match.
 * **Code Anchors (Grep Targets):**
   * `drawio-desktop/drawio/src/main/webapp/plugins/mermaid-visual-editor.js` -> `resolveLightDarkCss`, `splitLightDarkArgs`, `isDarkMode`
 
-### [SUBSYSTEM: Visual Editor Bundle Sync] | Aliases: next build, bundle swap, out directory, hydration
-> **1-Line Summary:** A sync script builds the Next.js editor and atomically swaps it into the webapp, keeping absolute `/_next/` URLs so the Turbopack runtime can still find its chunks over `file://`.
+### Visual Editor Bundle Sync
+A sync script builds the Next.js editor and atomically swaps it into the webapp, keeping absolute `/_next/` URLs so the Turbopack runtime can still find its chunks over `file://`.
 * **How It Works (Plain English):** Build → verify every referenced chunk exists on disk → stage a fresh copy → swap the directory in one rename → re-check for stale chunks. `electron.js` redirects valid `/_next/static/*` requests into the bundled folder via `resolveNextAssetRedirect` and cancels malformed/traversal requests.
 * **Code Anchors (Grep Targets):**
   * `scripts/sync-visual-editor.cjs` -> build pipeline + `fs.renameSync` swap
@@ -119,8 +119,8 @@ sequenceDiagram
 
 ## 4. Verification & Health Checks
 
-### [VERIFY: Automated Check Suite] | Aliases: test commands, build check, regression, CDP verification
-> **1-Line Summary:** Commands every AI must run to prove nothing broke before committing.
+### Automated Check Suite
+Commands every AI must run to prove nothing broke before committing.
 
 * **Syntax gates (main process + plugin):**
   `node --check drawio-desktop/src/main/electron.js`
@@ -135,8 +135,8 @@ sequenceDiagram
 
 ## 5. Repository, Licensing & Cloud Build
 
-### [SUBSYSTEM: Single-Repo Source with Auto-Versioned Cloud Releases] | Aliases: GitHub Actions, portable exe, installer, auto tag, release, flattened repo
-> **1-Line Summary:** One Git repository (no submodules); every app-code push to `master` auto-bumps the version, creates the tag, and publishes both the portable `.exe` and the Windows installer from `windows-latest`.
+### Single Repo Source with Auto Versioned Cloud Releases
+One Git repository (no submodules); every app-code push to `master` auto-bumps the version, creates the tag, and publishes both the portable `.exe` and the Windows installer from `windows-latest`.
 
 * **Repository:** <https://github.com/Mostakim2005/mermaid-manager> (default branch `master`).
 * **Why flattened:** the old root repo stored `drawio-desktop/` and `mermaid-visual-editor/` only as gitlinks and had no `.gitmodules`, so a cloud runner could never check them out. Both nested repos (and `drawio-desktop/drawio`, upstream's submodule) are now ordinary source directories. The nested `.git` folders were preserved in `..\MermaidApp-git-backup\` on the build PC.

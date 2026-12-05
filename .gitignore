@@ -29,3 +29,7 @@ Thumbs.db
 
 # --- Agent-local settings ----------------------------------------------
 **/.claude/settings.local.json
+
+# --- CI logs & failure reports -----------------------------------------
+.ci-logs/
+.ci-report/

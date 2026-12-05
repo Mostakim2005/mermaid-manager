@@ -1,27 +1,44 @@
 # Project Operating Instructions (`AGENTS.md`)
-> **Notice:** This project inherits user persona, confirmation gates, and documentation blueprints from the global master `AGENTS.md`. Do not duplicate those rules here.
+> Inherits universal operating rules, tool routing, security boundaries, and delivery workflow from global `AGENTS.md`. Do not duplicate those rules here.
 
-## 1. Project Tech Stack & Environment
-* **Runtime / Language:** Node.js v22.12.0+ (active: v24.21.0), JavaScript ES Modules, TypeScript 5+
-* **Framework / Host:** Electron 44 + draw.io Desktop core (mxGraph) + Next.js 16 static export (@xyflow/react 12)
-* **Target OS / Build Output:** Windows x64 portable `.exe` (`MermaidApp-draw.io-v<version>-Portable.exe`) and NSIS installer (`MermaidApp-draw.io-v<version>-Setup.exe`)
+## 1. Run & Recover
+- **Editor tests:** `node --test mermaid-visual-editor/lib/fileio.test.ts mermaid-visual-editor/lib/serializer.test.ts mermaid-visual-editor/lib/store.test.ts`
+- **Host tests:** `cd drawio-desktop && npm test` (12 Node built-in test files in `drawio-desktop/src/test/`).
+- **Bundle & sync editor:** `node scripts/sync-visual-editor.cjs`
+- **Smoke check:** `python scripts/validate-repo.py`.
 
-## 2. Mandatory Verification & Build Commands
-* **Run App Locally:** `cd drawio-desktop; npm start`
-* **Test Suite:** `cd drawio-desktop; npm test` (Node.js built-in test runner) and `cd mermaid-visual-editor; node --test lib/*.test.ts`
-* **Visual Editor Build & Bundle Sync:** `node scripts/sync-visual-editor.cjs`
-* **Check Upstream Updates:** `node scripts/check-upstream.cjs`
-* **Cloud Build / Packaging:** Triggered by git tag or push to master in GitHub Actions (`.github/workflows/build.yml`). Local test build: `cd drawio-desktop; node ./sync.cjs; $env:DRAWIO_UNSIGNED='true'; npx electron-builder --config electron-builder-win.json --publish never`
+## 2. Repository Identity & Stack
+- **Project Name:** Mermaid Manager *(shipped product title: **MermaidApp Studio**)*
+- **Verification Mode:** `GitHub-First (Remote Configured)` — `origin` -> `https://github.com/Mostakim2005/mermaid-manager.git`, default branch `master`. Upstream tracking remotes `upstream-drawio`, `upstream-drawio-core`, `upstream-editor` are fetch-only (`--no-tags`).
+- **Runtime / Stack:** Node.js `>=22.12.0` (`drawio-desktop/package.json` `engines`; dev box runs v24), Electron ^44.9 + vendored draw.io Desktop core (mxGraph) + Next.js 16.1.6 static export (`@xyflow/react` ^12, Zustand ^5, mermaid ^11.12). `npm` in `drawio-desktop/`, `pnpm` in `mermaid-visual-editor/`.
+- **Target OS / Build Output:** Windows x64 — `MermaidApp-draw.io-v<version>-Portable.exe` and `MermaidApp-draw.io-v<version>-Setup.exe` (NSIS, per-user, no admin).
+- **Shared Libraries & Local Ports:** No `%LOCALAPPDATA%\SharedLibraries` assets; binds no local port. Sibling integrations (opt-in): `RAG Manager :27130`, `Obsidian Agent Manager :27125`, `DeepTutor :8001`, `AnkiConnect :8765`, `CLIProxyAPI :8317`, `Ollama :11434`.
 
-## 3. Repository Directory Structure & Conventions
-* `drawio-desktop/` - Electron host process (`src/main/electron.js`, `src/main/mermaid-ipc.js`) & vendored draw.io webapp (`drawio/`).
-* `mermaid-visual-editor/` - Next.js React Flow drag-and-drop editor source (`out/` compiled bundle).
-* `scripts/` - Maintenance & diagnostic tooling (`sync-visual-editor.cjs`, `check-upstream.cjs`).
-* `docs/` - Core documentation suite (`PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`, `VISUAL_GUIDE.html`). Search-first slug headers only; no line-number anchors or `INDEX.md`.
+## 3. Verification & Build Commands
+- **Format & Lint (`mermaid-visual-editor`):** `cd mermaid-visual-editor && npx eslint .`
+- **Static Type Check (`mermaid-visual-editor`):** `cd mermaid-visual-editor && npx tsc --noEmit` *(requires `pnpm install` first)*
+- **Unit Tests (host):** `cd drawio-desktop && npm test`
+- **Unit Tests (editor):** `node --test mermaid-visual-editor/lib/fileio.test.ts mermaid-visual-editor/lib/serializer.test.ts mermaid-visual-editor/lib/store.test.ts`
+- **Integration / E2E (CDP):** `node scripts/verify-ipc-integration.mjs drawio-desktop`
+- **Packaged Exe Regression:** `node scripts/verify-packaged-exe.mjs <releases path>`
+- **Build & Package (local):** `cd drawio-desktop; node ./sync.cjs; $env:DRAWIO_UNSIGNED='true'; npx electron-builder --config electron-builder-win.json --publish never`
+- **Structure & Doc Parity:** `python scripts/validate-repo.py`.
 
-## 4. Repository-Specific Engineering Traps
-* **TRAP 1: Blessed Paths BOM Parse Error:** Never save `%APPDATA%\draw.io\config.json` with a UTF-8 BOM; electron-store fails to parse it and revokes folder access.
-* **TRAP 2: Next.js Bundled URL Rewriting:** Never rewrite `/_next/` to relative `./_next/` in the bundled editor; Turbopack runtime requires absolute `/_next/` redirected by `electron.js`. Always use `scripts/sync-visual-editor.cjs`.
-* **TRAP 3: Native Prompt Removal:** Never call `window.prompt()` in Electron renderer. Use in-app DOM dialogs (`inAppDialog`, `appPrompt`, `appConfirm`).
-* **TRAP 4: Tag Versioning Collision:** Never fetch upstream git tags without `--no-tags`; foreign upstream tags pollute the version auto-bump calculation.
-* **TRAP 5: GPL-3.0 Copyleft Compliance:** The combined app is licensed under GNU GPLv3; never introduce proprietary or commercial restriction licenses that conflict with draw.io's GPL-3.0 base.
+## 4. Repository Layout
+- `.github/workflows/` — `ci.yml` (push/PR lint, doc parity, failure reporting) and `build.yml` (`build-portable` Windows release pipeline).
+- `drawio-desktop/` — Electron host (`src/main/electron.js`, `src/main/mermaid-ipc.js`, IPC + blessed-path security) and vendored draw.io webapp (`drawio/`). Custom plugin: `drawio/src/main/webapp/plugins/mermaid-visual-editor.js`.
+- `mermaid-visual-editor/` — Next.js + React Flow editor source; built into `out/` then bundled into the webapp.
+- `scripts/` — `sync-visual-editor.cjs`, `check-upstream.cjs`, `verify-ipc-integration.mjs`, `verify-packaged-exe.mjs`, `validate-repo.py`, `report-ci-failure.py`.
+- `docs/` — Plain Markdown documentation (`PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`, `modules/`).
+- `preview/` — On-demand HTML visual previews (`preview/VISUAL_GUIDE.html`; HTML never lives inside `docs/`).
+
+## 5. Critical Trap Warnings
+*(Full rationale and code anchors live in `docs/DECISIONS_AND_TRAPS.md`.)*
+- **Config JSON BOM Breaks Blessed Paths:** Never write `%APPDATA%\draw.io\config.json` with UTF-8 BOM — `electron-store` parses nothing and every folder reports not authorised.
+- **Visual Editor Hydration Depends on Absolute Next URLs:** Never hand-copy `out/` or rewrite `/_next/` to relative paths — deploy only via `scripts/sync-visual-editor.cjs`.
+- **Electron Removes Prompt and Confirm:** Never call `window.prompt()`/`confirm()`/`alert()` in the renderer — use `inAppDialog`/`appPrompt`/`appConfirm`.
+- **Plugin Idempotency Guard Is Window-Global:** Never move `window.__mermaidStudioPluginInitialized` back into closure scope.
+- **CSP and Base-URI Interactions With Iframe:** Never loosen draw.io's CSP or add `<base>` tags — route fixes through `/_next/` redirect.
+- **Portability of Verification Scripts:** Never spawn Electron from a verifier without deleting `ELECTRON_RUN_AS_NODE` from the child env.
+- **Mmd Open Renames To Unsaved Drawio:** `readGraphFile` renames opened `.mmd` tabs to `<stem>.drawio`; never assume `Ctrl+S` writes back to `.mmd`.
+- **Atomic Temp Rename For Mermaid Writes:** Never overwrite `.mmd`/`.md` in place with `O_TRUNC` — stage `.tmp`, `sync()`, then `rename()`.
