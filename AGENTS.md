@@ -2,6 +2,8 @@
 > Inherits universal operating rules, tool routing, security boundaries, and delivery workflow from global `AGENTS.md`. Do not duplicate those rules here.
 
 ## 1. Run & Recover
+- **Health & Diagnostics:** `.\doctor.bat` (or `.\doctor.bat --json`, `.\doctor.bat --smoke`)
+- **Full Runbook & CLI Guide:** `docs/RUNBOOK.md`
 - **Editor tests:** `node --test mermaid-visual-editor/lib/fileio.test.ts mermaid-visual-editor/lib/serializer.test.ts mermaid-visual-editor/lib/store.test.ts`
 - **Host tests:** `cd drawio-desktop && npm test` (12 Node built-in test files in `drawio-desktop/src/test/`).
 - **Bundle & sync editor:** `node scripts/sync-visual-editor.cjs`
@@ -30,8 +32,8 @@
 - `.github/workflows/` — `ci.yml` (push/PR lint, doc parity, failure reporting) and `build.yml` (`build-portable` Windows release pipeline).
 - `drawio-desktop/` — Electron host (`src/main/electron.js`, `src/main/mermaid-ipc.js`, IPC + blessed-path security) and vendored draw.io webapp (`drawio/`). Custom plugin: `drawio/src/main/webapp/plugins/mermaid-visual-editor.js`.
 - `mermaid-visual-editor/` — Next.js + React Flow editor source; built into `out/` then bundled into the webapp.
-- `scripts/` — `sync-visual-editor.cjs`, `check-upstream.cjs`, `verify-ipc-integration.mjs`, `verify-packaged-exe.mjs`, `validate-repo.py`, `report-ci-failure.py`.
-- `docs/` — Plain Markdown documentation (`PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`, `modules/implementation-plan.md`, `modules/release-pipeline.md`, `modules/upstream-tracking.md`).
+- `scripts/` — `doctor.py`, `sync-visual-editor.cjs`, `check-upstream.cjs`, `verify-ipc-integration.mjs`, `verify-packaged-exe.mjs`, `validate-repo.py`, `report-ci-failure.py`.
+- `docs/` — Plain Markdown documentation (`PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`, `RUNBOOK.md`, `modules/implementation-plan.md`, `modules/release-pipeline.md`, `modules/upstream-tracking.md`).
 - `preview/` — On-demand HTML visual previews (`preview/VISUAL_GUIDE.html`; HTML never lives inside `docs/`).
 
 ## 5. Critical Trap Warnings
