@@ -8,7 +8,7 @@
 - **Host tests:** `cd drawio-desktop && npm test` (12 Node built-in test files in `drawio-desktop/src/test/`).
 - **Bundle & sync editor:** `node scripts/sync-visual-editor.cjs`
 - **Smoke check:** `python scripts/validate-repo.py`.
-- **Doc Impact Check:** `python "%USERPROFILE%\.agent-templates\skills\repo-sync\scripts\doc_graph.py" impact --git-diff .`
+- **Doc Impact Check:** `python "%USERPROFILE%\.agent-framework\skills\repo-sync\scripts\doc_graph.py" impact --git-diff .`
 
 ## 2. Repository Identity & Stack
 - **Project Name:** Mermaid Manager *(shipped product title: **MermaidApp Studio**)*
